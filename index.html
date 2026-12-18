@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT Technician Trainee Certification</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#17365d;--blue:#24527a;--bg:#f3f6fa;--line:#d5dee8;--text:#1e2935;--muted:#607184;--green:#18794e;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Arial}
+header{background:linear-gradient(120deg,#102b4c,#24527a);color:white;padding:25px 18px}.wrap{max-width:920px;margin:auto;padding:18px}
+h1{font-size:clamp(23px,5vw,32px);line-height:1.15;margin:0 0 7px}h2{font-size:21px;color:var(--navy);margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+.sub{opacity:.85}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:17px;margin:0 0 15px;box-shadow:0 2px 7px #18324b0a}
+label{display:block;font-weight:650;margin:10px 0 5px}input[type=text],input[type=password],select{width:100%;padding:11px 12px;border:1px solid #bdc9d6;border-radius:8px;font:inherit;background:white}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--navy);color:white;font-weight:700;font:inherit;cursor:pointer}button.secondary{background:#e8eef5;color:var(--navy)}button.danger{background:#a52a2a}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.exam{border:1px solid var(--line);border-radius:11px;padding:14px}.exam p{margin:5px 0 12px;color:var(--muted);font-size:14px}
+.q{padding:14px 0;border-top:1px solid #e6ebf0}.q:first-child{border-top:0}.q p{font-weight:650;margin:0 0 9px}
+.option{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid #e0e6ed;border-radius:8px;margin:6px 0;font-weight:400;cursor:pointer}.option input{margin-top:4px}
+.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}.pill{display:inline-block;background:#e8f0f8;color:var(--navy);border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700}
+.progress{height:8px;background:#e8edf2;border-radius:9px;overflow:hidden;margin:12px 0}.progress span{display:block;height:100%;background:#3477a8;width:0}
+.score{font-size:32px;font-weight:800;color:var(--navy)}.pass{color:var(--green);font-weight:800}.fail{color:var(--red);font-weight:800}
+.notice{background:#fff7e6;border:1px solid #ebd39b;border-radius:9px;padding:11px 13px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e6ebf0;vertical-align:top}footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+</style></head><body>
+<header><div class="wrap"><h1>IT Technician Trainee<br>Certification Exams</h1><div class="sub">Code knowledge • Computer knowledge • Practical diagnostics</div></div></header>
+<main class="wrap">
+<section id="gate" class="card">
+<h2>Trainee access</h2><p>Enter the trainee ID issued by the administrator.</p>
+<label for="traineeId">Trainee ID</label><input id="traineeId" type="text" autocomplete="off" placeholder="e.g. TRN-001">
+<label for="traineeName">Trainee name</label><input id="traineeName" type="text" autocomplete="name" placeholder="Your name">
+<div class="row" style="margin-top:13px"><button onclick="enterPortal()">Continue to exams</button><button class="secondary" onclick="showAdminLogin()">Administrator</button></div>
+<p id="gateMsg" class="muted"></p>
+</section>
+<section id="home" class="hidden">
+<div class="card"><div class="row" style="justify-content:space-between"><div><h2 id="welcome"></h2><div class="muted">Your exam results are submitted to the administrator's online dashboard.</div></div><button class="secondary" onclick="logoutTrainee()">Sign out</button></div></div>
+<div class="card"><h2>Choose an examination</h2><div class="grid">
+<div class="exam"><span class="pill">TEST 1</span><h3>Problem codes & terminology</h3><p>Identify code meanings and match symptoms to service codes. 10 questions.</p><button onclick="start('codes')">Start Test 1</button></div>
+<div class="exam"><span class="pill">TEST 2</span><h3>Computer knowledge</h3><p>Hardware, software, storage, cooling, networking and safety. 10 questions.</p><button onclick="start('knowledge')">Start Test 2</button></div>
+<div class="exam"><span class="pill">TEST 3</span><h3>Practical diagnostics</h3><p>Customer reports, likely fault areas and safe next steps. 10 scenarios.</p><button onclick="start('practical')">Start Test 3</button></div>
+</div></div><div class="notice"><b>Assessment note:</b> Test 3 is scenario-based. To certify hands-on ability, pair it with an observed practical task.</div>
+</section>
+<section id="exam" class="hidden"><div class="card"><div class="row" style="justify-content:space-between"><span id="examTag" class="pill"></span><span id="counter" class="muted"></span></div><h2 id="examTitle"></h2><div class="progress"><span id="bar"></span></div><div id="questions"></div><div class="row" style="justify-content:space-between;margin-top:12px"><button class="secondary" onclick="goHome()">Exit exam</button><button onclick="grade()">Submit exam</button></div><p class="muted">Answer every question. Your score is calculated automatically.</p></div></section>
+<section id="result" class="hidden"><div class="card"><span class="pill">EXAM RESULT</span><h2 id="resultTitle"></h2><div class="score" id="score"></div><div id="status"></div><p id="resultMeta" class="muted"></p><div id="review"></div><button style="margin-top:14px" onclick="goHome()">Back to dashboard</button></div></section>
+<section id="adminLogin" class="hidden card"><h2>Administrator access</h2><label>Admin ID</label><input id="adminId" type="text" autocomplete="off"><label>Admin access code</label><input id="adminCode" type="password" autocomplete="off"><div class="row" style="margin-top:13px"><button onclick="adminLogin()">Unlock admin panel</button><button class="secondary" onclick="showGate()">Back</button></div><p id="adminMsg" class="muted"></p></section>
+<section id="admin" class="hidden">
+<div class="card"><div class="row" style="justify-content:space-between"><h2>Administrator dashboard</h2><button class="secondary" onclick="adminLogout()">Lock panel</button></div>
+<h3>Accepted trainee IDs</h3><div class="row"><input id="newTraineeId" type="text" placeholder="New trainee ID" style="flex:1;min-width:170px"><button onclick="addTrainee()">Add ID</button></div><div id="traineeList" style="margin-top:12px"></div>
+</div><div class="card"><h2>Submitted exam results</h2><div class="row"><button class="secondary" onclick="loadResults()">Refresh results</button><button class="secondary" onclick="exportResults()">Export CSV</button></div><div id="resultsTable" style="overflow-x:auto;margin-top:12px"></div></div>
+</section>
+</main><footer>IT Technician Trainee Assessment • Online certification portal</footer>
+<script>
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const API = SUPABASE_URL + "/functions/v1/portal";
+let trainee=null, adminToken=null, current=null, answers=[], lastResult=null, allResults=[];
+const exams={
+codes:{tag:"TEST 1 • CODES",title:"Problem codes & terminology",items:[
+["What does GS represent in this service code system?",["Graphics","General software","Ground station","Game settings"],0,"GS is the Graphics category."],
+["A graphics card visibly slopes downward. Which code matches?",["GS-01","GS-57","TH-02","PW-04"],1,"GS-57 means Graphics card sagging."],
+["The monitor displays “No Signal”. Choose the code.",["DS-01","DS-02","PR-04","OS-01"],0,"DS-01 means Monitor says No Signal."],
+["The PC repeatedly restarts. Choose the code.",["PW-02","PW-03","OS-03","TH-03"],1,"PW-03 means PC repeatedly restarts."],
+["Which code means the drive is not detected?",["ST-02","ST-03","ST-01","OS-01"],2,"ST-01 means Drive is not detected."],
+["A customer reports Wi-Fi is visible but connection fails. Choose the code.",["NW-01","NW-02","NW-03","PR-01"],1,"NW-02 means Cannot connect to Wi-Fi."],
+["Which category covers fan noise and overheating?",["PW","TH","DS","PH"],1,"TH is the Cooling category."],
+["A keyboard is not responding. Which code?",["PR-02","PR-03","PR-04","NW-04"],0,"PR-02 means Keyboard does not work."],
+["A computer was exposed to spilled liquid. Choose the code.",["PH-01","PH-02","PH-03","TH-05"],1,"PH-02 means Computer exposed to liquid."],
+["A Windows blue screen shows a stop code. Choose the code.",["OS-01","OS-02","OS-03","ST-03"],1,"OS-02 means Blue Screen of Death (BSOD)."]
+]},
+knowledge:{tag:"TEST 2 • KNOWLEDGE",title:"Computer knowledge",items:[
+["Which component executes most general-purpose instructions?",["GPU","CPU","SSD","PSU"],1,"The CPU executes general-purpose instructions."],
+["What is RAM mainly used for?",["Long-term file storage","Temporary working memory","Cooling the CPU","Power conversion"],1,"RAM holds data and programs currently in use."],
+["Which component supplies electrical power to desktop components?",["PSU","SSD","NIC","Heatsink"],0,"The power supply unit (PSU) supplies power."],
+["What is the main purpose of a GPU?",["Network routing","Graphics and parallel processing","Permanent storage","Operating system activation"],1,"A GPU processes graphics and other parallel workloads."],
+["Which is generally faster for everyday storage access?",["HDD","Optical disc","SSD","USB 2.0 flash drive"],2,"An SSD generally provides faster access than an HDD."],
+["What does a motherboard do?",["Connects and allows components to communicate","Stores all files permanently","Displays the image","Cools the case"],0,"The motherboard connects core components."],
+["What is a device driver?",["A physical cable","Software that lets the OS communicate with hardware","A type of RAM","A BIOS battery"],1,"Drivers allow the operating system to use hardware."],
+["What should you do first if you notice smoke from a PC?",["Keep testing it","Open the PSU","Stop using it and disconnect power if safe","Run a benchmark"],2,"Stop using the device; disconnect power only if safe and seek qualified help."],
+["What is the purpose of case fans?",["Increase storage","Move air to help remove heat","Improve Wi-Fi","Provide power"],1,"Fans move air through the case to support cooling."],
+["A PC connects to Wi-Fi but websites do not load. What should you check next?",["Whether another device has internet on the same network","Replace the GPU","Format the SSD","Remove the CPU"],0,"Compare another device on the same network to identify whether the issue is broader."]
+]},
+practical:{tag:"TEST 3 • PRACTICAL",title:"Practical diagnostics scenarios",items:[
+["Customer: “My monitor says No Signal, but the PC lights are on.” What is the safest first check?",["Open the PSU","Check monitor input and external video cable connections","Reseat the GPU immediately","Reinstall Windows"],1,"Start with the monitor input and external cable. Do not open the PC yet."],
+["Customer: “There was a liquid spill on my laptop.” What should you tell them?",["Turn it on to check","Use a hair dryer","Do not power it on; arrange professional service","Keep charging it"],2,"Liquid exposure requires power-off and professional inspection."],
+["Customer: “My graphics card visibly droops.” What should you ask them to do?",["Push it upward","Tighten screws while powered on","Take a side photo without touching it and stop handling it","Remove the card"],2,"Use GS-57. Ask for a photo without touching or adjusting the card."],
+["Customer: “Wi-Fi does not work on my PC.” Which check best separates PC and network problems?",["Check if another device connects to the same Wi-Fi","Replace the motherboard","Reinstall Windows","Change random DNS settings"],0,"Testing another device helps determine whether the issue affects the network too."],
+["Customer: “The PC gets very hot and shuts down.” What is the safest initial guidance?",["Run a stress test","Ignore it","Stop demanding tasks, keep vents clear and arrange checks","Increase CPU voltage"],2,"Avoid stress testing. Check external airflow and seek diagnosis if overheating persists."],
+["Customer: “Windows shows a drive error and my files matter.” What should you avoid?",["Record the exact message","Check backup status","Format or initialize the drive","Tell the technician"],2,"Do not format or initialize a drive when data may be at risk."],
+["Customer: “My keyboard does not work.” What is a sensible first check?",["Check the external connection or wireless battery/receiver","Open the keyboard and solder it","Reinstall Windows immediately","Replace the CPU"],0,"Start with the connection and battery/receiver."],
+["Customer: “There is a burning smell from the PC.” What should you do?",["Keep it running to locate the source","Stop use, disconnect power if safe and arrange service","Open the power supply","Run a game to reproduce it"],1,"A burning smell is a stop-use warning. Do not open the power supply."],
+["Customer: “The PC freezes only when one app is open.” What information is most useful?",["App name, exact error and whether other apps work","Their account password","Their Wi-Fi password","The colour of the case"],0,"Collect the app name, error and whether the issue is limited to that app."],
+["Customer: “The PC will not start and shows a boot-device error.” What should you tell them?",["Format every drive","Reinstall Windows immediately","Photograph the error and avoid reset/reinstall until backup is checked","Open the power supply"],2,"Record the exact error and protect data before any reset or reinstall."]
+]}
+};
+function show(id){["gate","home","exam","result","adminLogin","admin"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id))}
+async function api(action,data={}){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY},body:JSON.stringify({action,...data})});let j=await r.json().catch(()=>({error:"Invalid server response"}));if(!r.ok)throw new Error(j.error||"Request failed");return j}
+async function enterPortal(){let id=document.getElementById("traineeId").value.trim().toUpperCase(),name=document.getElementById("traineeName").value.trim();let m=document.getElementById("gateMsg");if(!id||!name){m.textContent="Enter both your trainee ID and name.";return}m.textContent="Checking access…";try{await api("check-trainee",{trainee_id:id});trainee={id,name};document.getElementById("welcome").textContent="Welcome, "+name;show("home")}catch(e){m.textContent=e.message}}
+function start(key){current=key;answers=Array(exams[key].items.length).fill(null);document.getElementById("examTag").textContent=exams[key].tag;document.getElementById("examTitle").textContent=exams[key].title;render();show("exam")}
+function render(){let e=exams[current];document.getElementById("counter").textContent=e.items.length+" questions";document.getElementById("questions").innerHTML=e.items.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((o,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${answers[i]===j?"checked":""} onchange="answers[${i}]=${j};updateProgress()"> <span>${o}</span></label>`).join("")}</div>`).join("");updateProgress()}
+function updateProgress(){let n=answers.filter(x=>x!==null).length;document.getElementById("bar").style.width=(n/answers.length*100)+"%";document.getElementById("counter").textContent=n+" / "+answers.length+" answered"}
+async function grade(){if(answers.some(x=>x===null)){alert("Please answer all questions first.");return}let e=exams[current],correct=0;e.items.forEach((q,i)=>{if(answers[i]===q[2])correct++});let pct=Math.round(correct/e.items.length*100),r={trainee_id:trainee.id,trainee_name:trainee.name,exam_key:current,exam_title:e.title,correct,total:e.items.length,score_pct:pct,passed:pct>=70,answers:[...answers]};try{await api("submit-result",{result:r});lastResult=r;document.getElementById("resultTitle").textContent=e.title;document.getElementById("score").textContent=pct+"%";document.getElementById("status").innerHTML=r.passed?'<span class="pass">PASS</span>':'<span class="fail">NOT PASSED</span>';document.getElementById("resultMeta").textContent=`${r.trainee_name} (${r.trainee_id}) • ${correct} of ${e.items.length} correct • Pass mark: 70%`;document.getElementById("review").innerHTML=e.items.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="${answers[i]===q[2]?"pass":"fail"}">${answers[i]===q[2]?"Correct":"Incorrect"} — Correct answer: ${q[1][q[2]]}</div><div class="muted">${q[3]}</div></div>`).join("");show("result")}catch(err){alert("Could not submit result: "+err.message)}}
+function goHome(){show("home")}
+function showGate(){show("gate")}
+function showAdminLogin(){show("adminLogin")}
+async function adminLogin(){let id=document.getElementById("adminId").value.trim(),code=document.getElementById("adminCode").value.trim(),m=document.getElementById("adminMsg");m.textContent="Checking…";try{let r=await api("admin-login",{admin_id:id,admin_code:code});adminToken=r.admin_token;show("admin");await loadTrainees();await loadResults()}catch(e){m.textContent=e.message}}
+async function adminCall(action,data={}){return api(action,{...data,admin_token:adminToken})}
+async function addTrainee(){let id=document.getElementById("newTraineeId").value.trim().toUpperCase();if(!id)return;try{await adminCall("add-trainee",{trainee_id:id});document.getElementById("newTraineeId").value="";await loadTrainees()}catch(e){alert(e.message)}}
+async function toggleTrainee(id,active){try{await adminCall("set-trainee-active",{trainee_id:id,active:!active});await loadTrainees()}catch(e){alert(e.message)}}
+async function loadTrainees(){let r=await adminCall("list-trainees");document.getElementById("traineeList").innerHTML=r.trainees.length?`<table><tr><th>ID</th><th>Status</th><th>Action</th></tr>${r.trainees.map(t=>`<tr><td>${escapeHtml(t.trainee_id)}</td><td>${t.active?"Active":"Disabled"}</td><td><button class="${t.active?"danger":"secondary"}" onclick="toggleTrainee('${escapeAttr(t.trainee_id)}',${t.active})">${t.active?"Disable":"Enable"}</button></td></tr>`).join("")}</table>`:"No trainee IDs added yet."}
+async function loadResults(){try{let r=await adminCall("list-results");allResults=r.results;document.getElementById("resultsTable").innerHTML=allResults.length?`<table><tr><th>Date</th><th>Trainee</th><th>Exam</th><th>Score</th><th>Result</th></tr>${allResults.map(x=>`<tr><td>${new Date(x.created_at).toLocaleString()}</td><td>${escapeHtml(x.trainee_name)}<br><span class="muted">${escapeHtml(x.trainee_id)}</span></td><td>${escapeHtml(x.exam_title)}</td><td>${x.score_pct}% (${x.correct}/${x.total})</td><td class="${x.passed?"pass":"fail"}">${x.passed?"PASS":"NOT PASSED"}</td></tr>`).join("")}</table>`:"No submitted results yet."}catch(e){document.getElementById("resultsTable").textContent=e.message}}
+function exportResults(){let rows=[["Date","Trainee ID","Trainee","Exam","Correct","Total","Score %","Passed"],...allResults.map(x=>[x.created_at,x.trainee_id,x.trainee_name,x.exam_title,x.correct,x.total,x.score_pct,x.passed?"YES":"NO"])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="trainee-exam-results.csv";a.click();URL.revokeObjectURL(a.href)}
+function adminLogout(){adminToken=null;show("gate")}
+function logoutTrainee(){trainee=null;show("gate")}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function escapeAttr(s){return String(s).replace(/[^A-Z0-9_-]/gi,"")}
+</script></body></html>
